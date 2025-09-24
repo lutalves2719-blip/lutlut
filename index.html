@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Membros da Igreja</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Link para o arquivo de estilos CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Overlay de Carregamento -->
+    <div id="loading-overlay" class="loading-overlay no-print">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500"></div>
+        <p class="mt-4 text-lg text-gray-700">Carregando...</p>
+    </div>
+
+    <!-- Container Principal da Aplicação -->
+    <div class="w-full max-w-2xl bg-white rounded-xl shadow-lg p-6 text-center no-print" id="main-view">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">Gerenciador da Igreja</h1>
+        <p class="text-sm text-gray-500 mb-6">Mantenha os registros da sua comunidade organizados.</p>
+        <div class="space-y-4 md:space-y-0 md:space-x-4 flex flex-col md:flex-row justify-center">
+            <button id="add-member-button" class="flex-1 bg-blue-600 text-white rounded-lg px-6 py-3 shadow-md hover:bg-blue-700 transition-colors duration-200">
+                <i class="fas fa-user-plus mr-2"></i> Adicionar Membro
+            </button>
+            <button id="view-members-button" class="flex-1 bg-green-600 text-white rounded-lg px-6 py-3 shadow-md hover:bg-green-700 transition-colors duration-200">
+                <i class="fas fa-users mr-2"></i> Ver Membros
+            </button>
+            <button id="view-calendar-button" class="flex-1 bg-purple-600 text-white rounded-lg px-6 py-3 shadow-md hover:bg-purple-700 transition-colors duration-200">
+                <i class="fas fa-calendar-alt mr-2"></i> Ver Calendário
+            </button>
+        </div>
+        <p id="user-id-display" class="mt-6 text-xs text-gray-400"></p>
+    </div>
+
+    <!-- Modal de Formulário de Membros (Inicialmente oculto) -->
+    <div id="member-form-modal" class="modal hidden no-print">
+        <div class="modal-content relative p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="form-title" class="text-2xl font-semibold">Ficha de Cadastro de Membro</h2>
+                <div class="flex space-x-2">
+                    <button id="maximize-button" class="text-gray-500 hover:text-gray-700">
+                        <i id="maximize-icon" class="fas fa-expand"></i>
+                    </button>
+                    <button id="close-button" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulário -->
+            <form id="member-form" class="space-y-4">
+                <!-- Seção de Foto -->
+                <div class="space-y-4 flex flex-col items-center p-4 border rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center"><i class="fas fa-camera-retro mr-2 text-orange-600"></i>Foto do Membro</h3>
+                    <div class="flex-shrink-0 relative">
+                        <img id="photo-preview" class="h-40 w-40 rounded-full object-cover hidden" src="" alt="Pré-visualização da foto">
+                        <div id="photo-icon" class="h-40 w-40 rounded-full bg-gray-200 flex items-center justify-center text-gray-400">
+                            <i class="fas fa-camera text-4xl"></i>
+                        </div>
+                    </div>
+                    <label class="cursor-pointer bg-white py-2 px-3 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        <span>Adicionar foto</span>
+                        <input id="member-photo" name="photo" type="file" class="sr-only" accept="image/*">
+                    </label>
+                </div>
+
+                <!-- Seção de Dados Pessoais -->
+                <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center"><i class="fas fa-user mr-2 text-purple-600"></i>Dados Pessoais</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member-name" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                            <input type="text" id="member-name" name="name" autocomplete="off" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                        </div>
+                         <div>
+                            <label for="member-birthdate" class="block text-sm font-medium text-gray-700">Data de Nascimento</label>
+                            <input type="date" id="member-birthdate" name="birthdate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Acordeão de Estado Civil -->
+                        <div class="border border-gray-200 rounded-lg overflow-hidden">
+                            <div id="marital-status-accordion-header" class="accordion-header p-3 bg-gray-50 flex items-center cursor-pointer">
+                                <i id="marital-status-chevron" class="fas fa-chevron-down transform transition-transform duration-300 mr-2"></i>
+                                <span class="font-medium">Estado Civil</span>
+                            </div>
+                            <div id="marital-status-accordion-content" class="accordion-content hidden">
+                                <div class="p-4">
+                                    <select id="member-marital-status" name="maritalStatus" class="rounded-md border-gray-300 shadow-sm p-2 block w-full">
+                                        <option value="Solteiro(a)">Solteiro(a)</option>
+                                        <option value="Casado(a)">Casado(a)</option>
+                                        <option value="Divorciado(a)">Divorciado(a)</option>
+                                        <option value="Viúvo(a)">Viúvo(a)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Acordeão de Tipo Sanguíneo -->
+                        <div class="border border-gray-200 rounded-lg overflow-hidden">
+                            <div id="blood-type-accordion-header" class="accordion-header p-3 bg-gray-50 flex items-center cursor-pointer">
+                                <i id="blood-type-chevron" class="fas fa-chevron-down transform transition-transform duration-300 mr-2"></i>
+                                <span class="font-medium">Tipo Sanguíneo</span>
+                            </div>
+                            <div id="blood-type-accordion-content" class="accordion-content hidden">
+                                <div class="p-4">
+                                    <select id="member-blood-type" name="bloodType" class="rounded-md border-gray-300 shadow-sm p-2 block w-full">
+                                        <option value="A+">A+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="AB+">AB+</option>
+                                        <option value="AB-">AB-</option>
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Acordeão de Documento -->
+                        <div class="border border-gray-200 rounded-lg overflow-hidden">
+                            <div id="document-type-accordion-header" class="accordion-header p-3 bg-gray-50 flex items-center cursor-pointer">
+                                <i id="document-type-chevron" class="fas fa-chevron-down transform transition-transform duration-300 mr-2"></i>
+                                <span class="font-medium">Documento</span>
+                            </div>
+                            <div id="document-type-accordion-content" class="accordion-content hidden">
+                                <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="member-document-type" class="block text-sm font-medium text-gray-700">Tipo</label>
+                                        <select id="member-document-type" name="documentType" class="mt-1 rounded-md border-gray-300 shadow-sm p-2 block w-full">
+                                            <option value="RG">RG</option>
+                                            <option value="Habilitação">Habilitação</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="member-id-number" class="block text-sm font-medium text-gray-700">Número</label>
+                                        <input type="text" id="member-id-number" name="idNumber" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Mais campos de dados pessoais -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                             <label for="member-parents" class="block text-sm font-medium text-gray-700">Filiação</label>
+                            <input type="text" id="member-parents" name="parents" placeholder="Nome do pai e da mãe" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                        <div>
+                             <label for="member-id-expiry-date" class="block text-sm font-medium text-gray-700">Validade da Carteirinha</label>
+                            <input type="date" id="member-id-expiry-date" name="expiryDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção de Contato -->
+                <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center"><i class="fas fa-phone-alt mr-2 text-green-600"></i>Contato</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member-phone" class="block text-sm font-medium text-gray-700">Telefone</label>
+                            <div class="mt-1 flex rounded-md shadow-sm">
+                                <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-100 text-gray-500 text-sm"><i class="fas fa-phone-square-alt text-green-500"></i></span>
+                                <input type="tel" id="member-phone" name="phone" class="flex-1 block w-full rounded-r-md border-gray-300 p-2">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="member-email" class="block text-sm font-medium text-gray-700">E-mail</label>
+                            <div class="mt-1 flex rounded-md shadow-sm">
+                                <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-100 text-gray-500 text-sm"><i class="fas fa-envelope text-red-500"></i></span>
+                                <input type="email" id="member-email" name="email" class="flex-1 block w-full rounded-r-md border-gray-300 p-2">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção de Endereço -->
+                <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center"><i class="fas fa-home mr-2 text-blue-600"></i>Endereço</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                         <div>
+                            <label for="member-cep" class="block text-sm font-medium text-gray-700">CEP</label>
+                            <div class="mt-1 flex rounded-md shadow-sm">
+                                <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-100 text-gray-500 text-sm"><i class="fas fa-map-marker-alt text-yellow-500"></i></span>
+                                <input type="text" id="member-cep" name="cep" class="flex-1 block w-full rounded-r-md border-gray-300 p-2">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="member-street" class="block text-sm font-medium text-gray-700">Rua/Avenida</label>
+                            <input type="text" id="member-street" name="street" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                        <div>
+                            <label for="member-number" class="block text-sm font-medium text-gray-700">Número</label>
+                            <input type="text" id="member-number" name="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                         <div>
+                            <label for="member-city" class="block text-sm font-medium text-gray-700">Cidade</label>
+                            <input type="text" id="member-city" name="city" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member-state" class="block text-sm font-medium text-gray-700">Estado</label>
+                            <input type="text" id="member-state" name="state" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                        <div>
+                            <label for="member-neighborhood" class="block text-sm font-medium text-gray-700">Bairro</label>
+                            <input type="text" id="member-neighborhood" name="neighborhood" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção de Informações da Igreja -->
+                <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center"><i class="fas fa-church mr-2 text-teal-600"></i>Informações da Igreja</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member-role" class="block text-sm font-medium text-gray-700">Cargo / Função</label>
+                            <input type="text" id="member-role" name="role" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                        <!-- Novo campo para Nº de Registro -->
+                        <div>
+                            <label for="member-reg-number" class="block text-sm font-medium text-gray-700">Nº de Reg</label>
+                            <input type="text" id="member-reg-number" name="regNumber" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="member-reception-date" class="block text-sm font-medium text-gray-700">Data de Recepção</label>
+                            <input type="date" id="member-reception-date" name="receptionDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                        <div>
+                            <label for="member-baptism-date" class="block text-sm font-medium text-gray-700">Data de Batismo</label>
+                            <input type="date" id="member-baptism-date" name="baptismDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        </div>
+                    </div>
+                    <!-- Acordeão de Status -->
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                        <div id="status-accordion-header" class="accordion-header p-3 bg-gray-50 flex items-center cursor-pointer">
+                            <i id="status-chevron" class="fas fa-chevron-down transform transition-transform duration-300 mr-2"></i>
+                            <span class="font-medium">Status do Membro</span>
+                        </div>
+                        <div id="status-accordion-content" class="accordion-content hidden">
+                            <div class="p-4">
+                                <div class="flex items-center space-x-4">
+                                    <label class="inline-flex items-center">
+                                        <input type="radio" name="status" id="status-active" value="Ativo" class="form-radio text-green-600 h-4 w-4">
+                                        <span class="ml-2 text-gray-700">Ativo</span>
+                                    </label>
+                                    <label class="inline-flex items-center">
+                                        <input type="radio" name="status" id="status-inactive" value="Inativo" class="form-radio text-red-600 h-4 w-4">
+                                        <span class="ml-2 text-gray-700">Inativo</span>
+                                    </label>
+                                </div>
+                                <div id="status-details" class="mt-4 hidden space-y-4">
+                                    <div id="active-date-field" class="hidden">
+                                        <label for="member-entry-date" class="block text-sm font-medium text-gray-700">Data de Entrada</label>
+                                        <input type="date" id="member-entry-date" name="entryDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                                    </div>
+                                    <div id="inactive-fields" class="hidden">
+                                        <label for="member-exit-date" class="block text-sm font-medium text-gray-700">Data de Saída</label>
+                                        <input type="date" id="member-exit-date" name="exitDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                                        <label for="inactive-reason" class="block text-sm font-medium text-gray-700">Motivo (até 800 caracteres)</label>
+                                        <textarea id="inactive-reason" name="inactiveReason" rows="4" maxlength="800" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Campo de Observações (visível apenas para status inativo) -->
+                <div id="observation-field" class="space-y-4 p-4 border rounded-lg bg-gray-50 hidden">
+                    <label for="member-observation" class="block text-sm font-medium text-gray-700">Observações</label>
+                    <textarea id="member-observation" name="observation" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"></textarea>
+                </div>
+
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button type="button" id="cancel-button" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-200 transition-colors duration-200">Cancelar</button>
+                    <button type="submit" id="save-button" class="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200">Salvar Membro</button>
+                </div>
+            </form>
+
+            <!-- Ficha Pós-Cadastro -->
+            <div id="post-save-actions" class="hidden">
+                <div id="member-summary" class="p-4 bg-gray-50 rounded-lg mb-4 text-left"></div>
+                <div class="flex flex-col space-y-2">
+                    <button id="edit-member-button" class="w-full bg-yellow-500 text-white rounded-lg py-2 shadow-md hover:bg-yellow-600 transition-colors duration-200">
+                        <i class="fas fa-edit mr-2"></i> Editar Ficha
+                    </button>
+                    <button id="print-button" class="w-full bg-blue-500 text-white rounded-lg py-2 shadow-md hover:bg-blue-600 transition-colors duration-200">
+                        <i class="fas fa-print mr-2"></i> Imprimir Ficha
+                    </button>
+                    <button id="whatsapp-button" class="w-full bg-green-500 text-white rounded-lg py-2 shadow-md hover:bg-green-600 transition-colors duration-200">
+                        <i class="fab fa-whatsapp mr-2"></i> Enviar Ficha por WhatsApp
+                    </button>
+                    <button id="back-to-form-button" class="w-full bg-gray-300 text-gray-800 rounded-lg py-2 shadow-md hover:bg-gray-400 transition-colors duration-200">
+                        <i class="fas fa-arrow-left mr-2"></i> Voltar ao Início
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Pré-visualização de Impressão -->
+    <div id="print-preview-modal" class="modal hidden no-print">
+        <div class="modal-content relative p-6 max-w-xl">
+            <h2 class="text-2xl font-semibold mb-4">Pré-visualização da Ficha de Impressão</h2>
+            <div id="print-area" class="border p-4 rounded-lg bg-gray-50 mb-4">
+                <!-- Conteúdo da ficha será injetado aqui -->
+            </div>
+            <div class="flex justify-end space-x-4">
+                <button id="confirm-print-button" class="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200">
+                    <i class="fas fa-print mr-2"></i> Prosseguir para Impressão
+                </button>
+                <button id="cancel-print-button" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-200 transition-colors duration-200">
+                    <i class="fas fa-arrow-left mr-2"></i> Voltar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Lista de Membros (Inicialmente oculto) -->
+    <div id="member-list-modal" class="modal hidden no-print">
+        <div class="modal-content relative p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-semibold">Membros Cadastrados</h2>
+                <button id="close-list-button" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="members-list-container" class="space-y-4 max-h-96 overflow-y-auto">
+                <!-- A lista de membros será renderizada aqui pelo JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal do Calendário (Inicialmente oculto) -->
+    <div id="calendar-modal" class="modal hidden no-print">
+        <div class="modal-content relative p-6">
+            <!-- Cabeçalho do Calendário Anual -->
+            <div class="flex justify-between items-center mb-4">
+                <button id="prev-year-button" class="text-gray-500 hover:text-gray-700 p-2 rounded-full hover:bg-gray-200">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <h2 id="current-year" class="text-2xl font-semibold"></h2>
+                <button id="next-year-button" class="text-gray-500 hover:text-gray-700 p-2 rounded-full hover:bg-gray-200">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Grid para os 12 meses -->
+            <div id="calendar-grid-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <!-- Mini-calendários serão gerados aqui -->
+            </div>
+
+            <!-- Rodapé com botões -->
+            <div class="mt-6 flex justify-between">
+                <button id="add-event-button" class="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm shadow-md hover:bg-blue-700 transition-colors duration-200">
+                    <i class="fas fa-plus mr-2"></i> Adicionar Evento
+                </button>
+                <button id="close-calendar-button" class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-200 transition-colors duration-200">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Adicionar Evento -->
+    <div id="add-event-modal" class="modal hidden no-print">
+        <div class="modal-content relative p-6">
+             <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-semibold">Adicionar Evento</h2>
+                <button id="cancel-event-button" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="event-form" class="space-y-4">
+                <div>
+                    <label for="event-title" class="block text-sm font-medium text-gray-700">Título do Evento</label>
+                    <input type="text" id="event-title" name="event-title" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="event-date" class="block text-sm font-medium text-gray-700">Data</label>
+                    <input type="date" id="event-date" name="event-date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                </div>
+                <div>
+                    <label for="event-type" class="block text-sm font-medium text-gray-700">Tipo de Evento</label>
+                    <select id="event-type" name="eventType" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                        <option value="geral">Geral</option>
+                        <option value="infantil">Infantil</option>
+                        <option value="irmas">Irmãs</option>
+                        <option value="obreiros">Obreiros</option>
+                        <option value="jovens">Jovens</option>
+                        <option value="outro">Outro</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="event-description" class="block text-sm font-medium text-gray-700">Descrição</label>
+                    <textarea id="event-description" name="event-description" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2"></textarea>
+                </div>
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200">Salvar Evento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Mensagem de Alerta -->
+    <div id="message-modal" class="modal hidden no-print">
+        <div class="modal-content relative p-6 text-center">
+            <h3 id="message-title" class="text-lg font-semibold mb-2"></h3>
+            <p id="message-content" class="text-sm text-gray-600 mb-4"></p>
+            <button id="message-close-button" class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors duration-200">OK</button>
+        </div>
+    </div>
+
+    <!-- Corpo da página, onde o conteúdo de impressão será temporariamente colocado -->
+    <div id="print-body" class="printable-area"></div>
+
+    <!-- Link para o arquivo JavaScript -->
+    <script src="app.js"></script>
+
+</body>
+</html>
